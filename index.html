@@ -18,8 +18,11 @@
   }
 
   html,body{margin:0;padding:0;background:transparent;overflow:hidden}
-  body{width:900px;height:240px;display:flex;align-items:center;justify-content:center;
-       font-family:'Inter',system-ui,sans-serif}
+  body{width:100vw;height:100vh;font-family:'Inter',system-ui,sans-serif}
+  /* stage 900x240 diskalakan otomatis agar selalu muat di ukuran source berapa pun */
+  .stage{position:absolute;left:50%;top:50%;width:900px;height:240px;
+         display:flex;align-items:center;justify-content:center;
+         transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center}
 
   .card{
     position:relative;width:860px;height:190px;display:flex;align-items:center;gap:24px;
@@ -87,6 +90,8 @@
   .value{font:700 40px/1 'Rajdhani',sans-serif;letter-spacing:1px;padding:8px 18px 6px;border-radius:12px;
     color:#140d02;background:linear-gradient(135deg,var(--gold-light),var(--gold) 50%,var(--gold-deep));
     box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 14px rgba(217,174,92,.25)}
+  .value.has-icon{display:inline-flex;align-items:center;gap:10px;font-size:34px;padding:8px 18px 8px 12px}
+  .tt{width:30px;height:30px;flex:none;fill:#111;filter:drop-shadow(-1.5px -1.5px 0 #25F4EE) drop-shadow(1.5px 1.5px 0 #FE2C55)}
   .value.soft{background:transparent;color:var(--gold-light);border:2px solid var(--gold);font-size:32px;box-shadow:none}
 
   .ch{display:inline-block;opacity:0;transform:translateY(18px);filter:blur(6px)}
@@ -109,6 +114,7 @@
 </style>
 </head>
 <body>
+ <div class="stage" id="stage">
   <div class="card">
     <div class="logo-wrap">
       <div class="glow"></div>
@@ -124,13 +130,24 @@
       <div class="bar"><i id="bar"></i></div>
     </div>
   </div>
+ </div>
 
+<script>
+  /* skala otomatis mengikuti ukuran Link source */
+  function fit(){
+    const s=Math.min(window.innerWidth/900, window.innerHeight/240);
+    document.getElementById('stage').style.setProperty('--s', s>0?s:1);
+  }
+  window.addEventListener('resize',fit); fit();
+</script>
 <script>
   /* ============ ISI TEKS — ubah/tambah di sini ============ */
   const MESSAGES = [
+    { title: "Mau Kemana?",        value: "Sini Nongkrong 🎮" },
     { title: "Review Akun",      value: "3K / 30C" },
-    { title: "Mabar",            value: "5K / 50C" },
-    { title: "Support / Donate", value: "Ada di Bio", soft: true },
+    { title: "Mabar VVIP",       value: "5K / 50C" },
+    { title: "Support Creator",    value: "Cek Bio", soft: true },
+    { title: "Jangan Lupa Follow", value: "@wikidiw.fm", icon: "tiktok" },
   ];
   const DURATION = 5000;   // lama tiap teks tampil (ms)
 
@@ -140,20 +157,25 @@
   document.querySelector('.logo').style.setProperty('--logo', `url(${LOGO})`);
 
   const slot=document.getElementById('slot'), bar=document.getElementById('bar'), pager=document.getElementById('pager');
+  const TIKTOK='<svg class="tt" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg>';
   const split=s=>[...s].map((c,i)=>`<span class="ch" style="--i:${i}">${c===' '?'&nbsp;':c}</span>`).join('');
   const els=MESSAGES.map(m=>{
     const d=document.createElement('div'); d.className='msg';
-    d.innerHTML=`<span class="title">${split(m.title)}</span><span class="value${m.soft?' soft':''}">${m.value}</span>`;
+    d.innerHTML=`<span class="title">${split(m.title)}</span><span class="value${m.soft?' soft':''}${m.icon?' has-icon':''}">${m.icon==='tiktok'?TIKTOK:''}${m.value}</span>`;
     slot.appendChild(d); pager.appendChild(document.createElement('b')); return d;
   });
   const dots=[...pager.children];
+  function fitMsg(el){
+    el.style.transform=''; const w=el.scrollWidth, max=slot.clientWidth;
+    if(w>max){ el.style.transformOrigin='left center'; el.style.transform=`scale(${max/w})`; }
+  }
   let cur=-1;
   function next(){
     const prev=els[cur];
     if(prev){prev.classList.remove('in');prev.classList.add('out');}
     cur=(cur+1)%els.length; const el=els[cur];
     setTimeout(()=>{ if(prev) prev.classList.remove('out');
-      el.classList.remove('out'); void el.offsetWidth; el.classList.add('in'); }, prev?450:300);
+      fitMsg(el); el.classList.remove('out'); void el.offsetWidth; el.classList.add('in'); }, prev?450:300);
     dots.forEach((d,i)=>d.classList.toggle('on',i===cur));
     bar.classList.remove('run'); void bar.offsetWidth;
     bar.style.animationDuration=DURATION+'ms'; bar.classList.add('run');
